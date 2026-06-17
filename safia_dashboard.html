@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SAFIA Dashboard</title>
+<meta http-equiv="refresh" content="15">
+<style>
+body{background:#040d14;color:#c8e6f5;font-family:monospace;padding:20px;}
+.card{background:#0a1e30;border:1px solid #0e3050;border-radius:8px;padding:16px;margin:10px 0;}
+.green{color:#00ff88;} .red{color:#ff3355;} .yellow{color:#ffcc00;} .blue{color:#00d4ff;}
+table{width:100%;border-collapse:collapse;}
+th{color:#4a7a9b;padding:8px;text-align:left;border-bottom:1px solid #0e3050;}
+td{padding:8px;border-bottom:1px solid #071522;}
+</style>
+</head>
+<body>
+<h1 style="color:#00d4ff">🤖 SAFIA ULTIMATE BOT v3.0</h1>
+<div id="content">Loading...</div>
+<script>
+const API = 'http://172.16.1.78:5001/api';
+async function load() {
+  try {
+    const [s, closed] = await Promise.all([
+      fetch(API+'/state').then(r=>r.json()),
+      fetch(API+'/closed_trades').then(r=>r.json())
+    ]);
+    const wins=s.wins||0, losses=s.losses||0, total=wins+losses;
+    const wr=total>0?Math.round(wins/total*100):0;
+    const trades=Object.values(s.open_trades||{});
+    document.getElementById('content').innerHTML = `
+      <div class="card">
+        <span class="blue">AI Market:</span> <b>${(s.ai_market||'unknown').toUpperCase()}</b> &nbsp;|&nbsp;
+        <span class="blue">Confidence:</span> ${s.ai_confidence||0}% &nbsp;|&nbsp;
+        <span class="blue">Scans:</span> ${s.scan_count||0}
+        <br><br><i style="color:#aaa">${s.last_ai_advice||'Waiting for AI...'}</i>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+        <div class="card"><div style="color:#4a7a9b;font-size:11px">BINANCE BALANCE</div>
+          <div class="green" style="font-size:24px">$${(s.balance||0).toFixed(2)}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">TOTAL P&L</div>
+          <div class="${(s.total_pnl||0)>=0?'green':'red'}" style="font-size:24px">$${(s.total_pnl||0).toFixed(2)}</div>
+        <div class="card"><div style="color:#4a7a9b;font-size:11px">DAILY P&L</div>
+          <div class="${(s.daily_pnl||0)>=0?'green':'red'}" style="font-size:24px">$${(s.daily_pnl||0).toFixed(2)}</div></div>
+        <div class="card"><div style="color:#4a7a9b;font-size:11px">WIN RATE</div>
+          <div class="yellow" style="font-size:24px">${wr}%</div>
+          <div style="font-size:11px;color:#4a7a9b">${wins}W / ${losses}L</div></div>
+        <div class="card"><div style="color:#4a7a9b;font-size:11px">OPEN TRADES</div>
+          <div class="blue" style="font-size:24px">${trades.length}</div></div>
+      </div>
+      <div class="card">
+        <b class="blue">📡 OPEN POSITIONS</b><br><br>
+        ${trades.length===0?'<span style="color:#4a7a9b">No open trades yet...</span>':
+          trades.map(t=>`
+          <div style="background:#071522;border-radius:6px;padding:12px;margin-bottom:8px">
+            <b class="blue">${t.symbol}</b> &nbsp;
+            <span class="${(t.pnl||0)>=0?'green':'red'}" style="font-size:18px">$${(t.pnl||0).toFixed(2)}</span>
+            <br>Entry: ${(t.entry_price||0).toFixed(4)} &nbsp;|&nbsp;
+            Current: ${(t.current_price||0).toFixed(4)} &nbsp;|&nbsp;
+            <span class="green">TP: ${(t.tp||0).toFixed(4)}</span> &nbsp;|&nbsp;
+            <span class="red">SL: ${(t.sl||0).toFixed(4)}</span>
+            <br><span style="color:#4a7a9b;font-size:11px">${t.ai_reason||''}</span>
+          </div>`).join('')}
+      </div>
+      <div class="card">
+        <b class="blue">📋 RECENT CLOSED TRADES</b><br><br>
+        <table>
+          <tr><th>Symbol</th><th>Entry</th><th>Exit</th><th>P&L</th><th>Reason</th></tr>
+          ${[...closed].reverse().slice(0,10).map(t=>`
+          <tr>
+            <td class="blue">${t.symbol}</td>
+            <td>${(t.entry_price||0).toFixed(4)}</td>
+            <td>${(t.exit_price||0).toFixed(4)}</td>
+            <td class="${(t.pnl||0)>=0?'green':'red'}">$${(t.pnl||0).toFixed(2)}</td>
+            <td style="color:#4a7a9b">${t.close_reason||''}</td>
+          </tr>`).join('')}
+        </table>
+      </div>`;
+  } catch(e) {
+    document.getElementById('content').innerHTML = '<div class="card red">❌ Cannot connect to bot API at 172.16.1.78:5001<br>Make sure bot is running!</div>';
+  }
+}
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>

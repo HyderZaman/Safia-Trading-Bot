@@ -1,0 +1,5 @@
+safia_state.json
+safia_bot.log
+*.log
+__pycache__/
+.env
